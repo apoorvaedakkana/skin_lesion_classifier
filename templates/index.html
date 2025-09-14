@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skin Lesion Classifier</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: "Inter", sans-serif;
+            background-color: #f0f4f8; /* Light blue-gray background */
+        }
+        .container {
+            max-width: 960px;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        .btn-primary {
+            background-color: #4f46e5; /* Indigo 600 */
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            transition: background-color 0.2s ease-in-out;
+        }
+        .btn-primary:hover {
+            background-color: #4338ca; /* Indigo 700 */
+        }
+        .input-field {
+            border: 1px solid #d1d5db; /* Gray 300 */
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            width: 100%;
+            transition: border-color 0.2s ease-in-out;
+        }
+        .input-field:focus {
+            border-color: #6366f1; /* Indigo 500 */
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+        .checkbox-input {
+            width: 1.25rem;
+            height: 1.25rem;
+            border-radius: 4px;
+            border: 1px solid #d1d5db;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            outline: none;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out;
+        }
+        .checkbox-input:checked {
+            background-color: #4f46e5;
+            border-color: #4f46e5;
+        }
+        .checkbox-input:checked::before {
+            content: '\2713'; /* Checkmark character */
+            display: block;
+            color: white;
+            font-size: 0.8rem;
+            text-align: center;
+            line-height: 1.25rem;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #4f46e5;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="p-6">
+    <div class="container mx-auto bg-white p-8 rounded-xl shadow-lg">
+        <h1 class="text-4xl font-bold text-center text-gray-800 mb-8">Skin Lesion Classifier</h1>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Image Upload Section -->
+            <div class="card p-6 flex flex-col items-center justify-center">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4">Upload Lesion Image</h2>
+                <input type="file" id="imageUpload" accept="image/png, image/jpeg" class="input-field mb-4 p-2">
+                <div class="w-full h-64 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center overflow-hidden mb-4">
+                    <img id="imagePreview" src="https://placehold.co/256x256/E0E7FF/4F46E5?text=Image+Preview" alt="Image Preview" class="max-w-full max-h-full object-contain">
+                </div>
+                <p class="text-sm text-gray-500">Upload a clear image of the skin lesion (PNG or JPG).</p>
+            </div>
+
+            <!-- Clinical Data Input Section -->
+            <div class="card p-6">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4">Clinical Data</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label for="age" class="block text-sm font-medium text-gray-700 mb-1">Age:</label>
+                        <input type="number" id="age" class="input-field" placeholder="e.g., 45">
+                    </div>
+                    <div>
+                        <label for="gender" class="block text-sm font-medium text-gray-700 mb-1">Gender:</label>
+                        <select id="gender" class="input-field">
+                            <option value="">Select Gender</option>
+                            <option value="0">Male</option>
+                            <option value="1">Female</option>
+                            <option value="0">Unknown</option> <!-- Map unknown to 0 as per preprocessing -->
+                        </select>
+                    </div>
+                    <div>
+                        <label for="fitzpatrick" class="block text-sm font-medium text-gray-700 mb-1">Fitzpatrick Skin Type:</label>
+                        <select id="fitzpatrick" class="input-field">
+                            <option value="">Select Type</option>
+                            <option value="1">1 (Very Fair)</option>
+                            <option value="2">2 (Fair)</option>
+                            <option value="3">3 (Medium)</option>
+                            <option value="4">4 (Olive)</option>
+                            <option value="5">5 (Brown)</option>
+                            <option value="6">6 (Dark Brown/Black)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="diameter1" class="block text-sm font-medium text-gray-700 mb-1">Diameter 1 (mm):</label>
+                        <input type="number" id="diameter1" class="input-field" placeholder="e.g., 10">
+                    </div>
+                    <div>
+                        <label for="diameter2" class="block text-sm font-medium text-gray-700 mb-1">Diameter 2 (mm):</label>
+                        <input type="number" id="diameter2" class="input-field" placeholder="e.g., 8">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="skinCancerHistory" class="checkbox-input">
+                            Skin Cancer History
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="itch" class="checkbox-input">
+                            Itch
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="grew" class="checkbox-input">
+                            Grew
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="changed" class="checkbox-input">
+                            Changed
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="bleed" class="checkbox-input">
+                            Bleed
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="elevation" class="checkbox-input">
+                            Elevation
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-8">
+            <button id="predictButton" class="btn-primary flex items-center justify-center mx-auto">
+                <span id="buttonText">Predict Lesion</span>
+                <div id="loadingSpinner" class="loading-spinner ml-2 hidden"></div>
+            </button>
+        </div>
+
+        <!-- Prediction Results Section -->
+        <div id="resultsSection" class="card p-6 mt-8 hidden">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">Prediction Results</h2>
+            <div class="text-lg mb-2">
+                <strong>Predicted Diagnosis:</strong> <span id="predictedDiagnosis" class="font-bold text-indigo-600"></span>
+            </div>
+            <div class="text-lg mb-4">
+                <strong>Confidence:</strong> <span id="predictionConfidence" class="font-bold text-green-600"></span>%
+            </div>
+            
+            <h3 class="text-xl font-semibold text-gray-700 mb-2">Grad-CAM Visualization:</h3>
+            <div class="w-full h-80 border border-gray-300 rounded-lg flex items-center justify-center overflow-hidden">
+                <img id="gradCamImage" src="https://placehold.co/320x320/E0E7FF/4F46E5?text=Grad-CAM+Image" alt="Grad-CAM Visualization" class="max-w-full max-h-full object-contain">
+            </div>
+            <p class="text-sm text-gray-500 mt-2">
+                (Note: Grad-CAM image is simulated in this frontend. A real backend would generate this.)
+            </p>
+        </div>
+
+        <div class="text-center text-sm text-gray-500 mt-8">
+            <p>
+                Disclaimer: This is a prototype for educational/research purposes only and should NOT be used for medical diagnosis.
+                Always consult a qualified healthcare professional for any medical concerns.
+            </p>
+        </div>
+    </div>
+
+    <!-- Correct way to link your JavaScript file with Flask -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
